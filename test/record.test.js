@@ -41,6 +41,10 @@ test("record reads links, fields, handlers, test ids, ids and routes in web mark
     values('<form onSubmit={(e) => { e.preventDefault(); login(); }}>x</form>\n<button onClick={(event) => { event.stopPropagation(); remove(id); }}>x</button>\n<a onClick={function (evt) { evt.preventDefault()\n  open(); }}>x</a>\n', "a.tsx"),
     ["handler onClick open", "handler onClick remove", "handler onSubmit login"],
   );
+  // Only a call on the handler's own parameter is skipped, and `?.` is read too.
+  assert.deepStrictEqual(values('<form onSubmit={(e) => { form.preventDefault(); save(); }}>x</form>\n', "a.tsx"), ["handler onSubmit form.preventDefault"]);
+  assert.deepStrictEqual(values('<form onSubmit={(e: FormEvent) => { e?.preventDefault(); login(); }}>x</form>\n', "a.tsx"), ["handler onSubmit login"]);
+  assert.deepStrictEqual(values('<form onSubmit={e => { e.preventDefault?.(); login(); }}>x</form>\n', "a.tsx"), ["handler onSubmit login"]);
   // A body that only cancels the event still saves it, as before.
   assert.deepStrictEqual(values('<form onSubmit={(e) => { e.preventDefault(); }}>x</form>\n', "a.tsx"), ["handler onSubmit e.preventDefault"]);
   assert.deepStrictEqual(values("<button (click)=\"palette.toggle()\" [routerLink]=\"'/docs'\">x</button>\n", "a.component.html"), ["handler (click) palette.toggle"]);

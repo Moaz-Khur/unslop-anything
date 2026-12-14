@@ -51,10 +51,15 @@ function callee(expression) {
     .replace(/^(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{?\s*/, "")
     .replace(/^function\s*\w*\s*\([^()]*\)\s*\{\s*/, "")
     .replace(/^\{\s*/, "");
-  // #1626: a leading e.preventDefault(); or event.stopPropagation(); is not the
-  // work the handler does, so name the call after it. Alone, it is still named.
-  for (let lead; (lead = /^[A-Za-z_$][\w$]*\.(?:preventDefault|stopPropagation)\s*\(\s*\)\s*(?:;\s*|\n\s*)(?=[^\s}])/.exec(body)); ) {
-    body = body.slice(lead[0].length);
+  // #1626: a leading e.preventDefault(); or event.stopPropagation(); on the handler's own
+  // parameter is not the work the handler does, so name the call after it. Alone, it is still named.
+  const param = /^(?:async\s+)?(?:function\s*\w*\s*)?\(\s*([A-Za-z_$][\w$]*)|^(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/.exec(expression.trim());
+  const event = param && (param[1] || param[2]);
+  if (event && event !== "function") {
+    const cancel = new RegExp(`^${event.replace(/\$/g, "\\$")}\\??\\.(?:preventDefault|stopPropagation)(?:\\?\\.)?\\s*\\(\\s*\\)\\s*(?:;\\s*|\\n\\s*)(?=[^\\s}])`);
+    for (let lead; (lead = cancel.exec(body)); ) {
+      body = body.slice(lead[0].length);
+    }
   }
   // #1556: a Swift handler wraps its call in try/await and often a Task,
   // so strip those prefixes to reach the call itself
