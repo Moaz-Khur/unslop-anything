@@ -51,6 +51,11 @@ function callee(expression) {
     .replace(/^(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{?\s*/, "")
     .replace(/^function\s*\w*\s*\([^()]*\)\s*\{\s*/, "")
     .replace(/^\{\s*/, "");
+  // #1626: a leading e.preventDefault(); or event.stopPropagation(); is not the
+  // work the handler does, so name the call after it. Alone, it is still named.
+  for (let lead; (lead = /^[A-Za-z_$][\w$]*\.(?:preventDefault|stopPropagation)\s*\(\s*\)\s*(?:;\s*|\n\s*)(?=[^\s}])/.exec(body)); ) {
+    body = body.slice(lead[0].length);
+  }
   // #1556: a Swift handler wraps its call in try/await and often a Task,
   // so strip those prefixes to reach the call itself
   for(let prev = ""; prev !== body; ) {

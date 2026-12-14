@@ -36,6 +36,13 @@ test("record reads links, fields, handlers, test ids, ids and routes in web mark
     values('<Button onClick={() => save(id)} testID="save">Save</Button>\n<Route path="/orders" element={<Orders />} />\nrouter.push("/home");\n<input {...register("city")} />\n', "a.tsx"),
     ["field city", "handler onClick save", "link /home", "route /orders", "testid save"],
   );
+  // #1626: a leading preventDefault()/stopPropagation() on the parameter names the call after it.
+  assert.deepStrictEqual(
+    values('<form onSubmit={(e) => { e.preventDefault(); login(); }}>x</form>\n<button onClick={(event) => { event.stopPropagation(); remove(id); }}>x</button>\n<a onClick={function (evt) { evt.preventDefault()\n  open(); }}>x</a>\n', "a.tsx"),
+    ["handler onClick open", "handler onClick remove", "handler onSubmit login"],
+  );
+  // A body that only cancels the event still saves it, as before.
+  assert.deepStrictEqual(values('<form onSubmit={(e) => { e.preventDefault(); }}>x</form>\n', "a.tsx"), ["handler onSubmit e.preventDefault"]);
   assert.deepStrictEqual(values("<button (click)=\"palette.toggle()\" [routerLink]=\"'/docs'\">x</button>\n", "a.component.html"), ["handler (click) palette.toggle"]);
   assert.deepStrictEqual(
     values('<Route element={<Orders path="/fake" />} path="/orders" />\n<Route loader={() => load()} path={"/billing"} />\n<Route title="path=\'/nope\'" path="/settings" />\n', "a.tsx"),
